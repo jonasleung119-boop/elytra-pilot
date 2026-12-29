@@ -1,0 +1,30 @@
+{
+	"schemaVersion": 1,
+	"id": "elytrapilot",
+	"version": "${version}",
+	"name": "Elytra Pilot",
+	"description": "Turn your elytra into a full glass-cockpit flight experience with artificial horizon, airspeed/altitude/heading tapes, terrain radar, GPWS alerts, telemetry sparklines, waypoint navigation, flight logger, and smooth pilot assists.",
+	"authors": [
+		"Elytra Pilot"
+	],
+	"license": "MIT",
+	"icon": "assets/elytrapilot/icon.png",
+	"environment": "client",
+	"entrypoints": {
+		"client": [
+			"com.elytrapilot.ElytraPilotClient"
+		]
+	},
+	"mixins": [
+		{
+			"config": "elytrapilot.client.mixins.json",
+			"environment": "client"
+		}
+	],
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.2",
+		"java": ">=25",
+		"fabric-api": "*"
+	}
+}

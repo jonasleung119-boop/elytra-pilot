@@ -1,0 +1,16 @@
+{
+	"schemaVersion": 1,
+	"id": "elytrapilot-gametest",
+	"version": "1.0.0",
+	"name": "Elytra Pilot Client GameTest",
+	"environment": "client",
+	"entrypoints": {
+		"fabric-client-gametest": [
+			"com.elytrapilot.gametest.ElytraPilotClientGameTest"
+		]
+	},
+	"depends": {
+		"elytrapilot": "*",
+		"fabric-api": "*"
+	}
+}
