@@ -47,6 +47,7 @@ public final class PilotCommands {
 			}))
 			.then(ClientCommands.literal("hud")
 				.then(ClientCommands.literal("full").executes(ctx -> setLayout(ctx.getSource(), PilotConfig.LayoutMode.FULL)))
+				.then(ClientCommands.literal("tesla").executes(ctx -> setLayout(ctx.getSource(), PilotConfig.LayoutMode.TESLA)))
 				.then(ClientCommands.literal("compact").executes(ctx -> setLayout(ctx.getSource(), PilotConfig.LayoutMode.COMPACT)))
 				.then(ClientCommands.literal("minimal").executes(ctx -> setLayout(ctx.getSource(), PilotConfig.LayoutMode.MINIMAL)))
 				.then(ClientCommands.literal("off").executes(ctx -> setLayout(ctx.getSource(), PilotConfig.LayoutMode.OFF)))
@@ -58,6 +59,52 @@ public final class PilotCommands {
 					ctx.getSource().sendFeedback(Component.literal("§b[Pilot] §fHUD Layout: §e" + cfg.layoutMode.label));
 					return 1;
 				}))
+			.then(ClientCommands.literal("fsd")
+				.executes(ctx -> {
+					autopilot.toggleTeslaFsd(ctx.getSource().getClient(), telemetry);
+					ctx.getSource().sendFeedback(Component.literal("§b[Tesla FSD] §fAutopilot: " + (autopilot.teslaFsdEnabled ? "§9ENGAGED" : "§cDISENGAGED")));
+					return 1;
+				})
+				.then(ClientCommands.literal("on").executes(ctx -> {
+					if (!autopilot.teslaFsdEnabled) autopilot.toggleTeslaFsd(ctx.getSource().getClient(), telemetry);
+					ctx.getSource().sendFeedback(Component.literal("§b[Tesla FSD] §fAutopilot: §9ENGAGED"));
+					return 1;
+				}))
+				.then(ClientCommands.literal("off").executes(ctx -> {
+					autopilot.disengageAll(ctx.getSource().getClient());
+					ctx.getSource().sendFeedback(Component.literal("§b[Tesla FSD] §fAutopilot: §cDISENGAGED"));
+					return 1;
+				})))
+			.then(ClientCommands.literal("evade")
+				.then(ClientCommands.literal("on").executes(ctx -> {
+					PilotConfig cfg = PilotConfig.get();
+					cfg.teslaAutoEvade = true;
+					cfg.save();
+					ctx.getSource().sendFeedback(Component.literal("§b[Tesla FSD] §fLiDAR Building Auto-Evade: §aON"));
+					return 1;
+				}))
+				.then(ClientCommands.literal("off").executes(ctx -> {
+					PilotConfig cfg = PilotConfig.get();
+					cfg.teslaAutoEvade = false;
+					cfg.save();
+					ctx.getSource().sendFeedback(Component.literal("§b[Tesla FSD] §fLiDAR Building Auto-Evade: §cOFF"));
+					return 1;
+				})))
+			.then(ClientCommands.literal("autoboost")
+				.then(ClientCommands.literal("on").executes(ctx -> {
+					PilotConfig cfg = PilotConfig.get();
+					cfg.teslaAutoBoost = true;
+					cfg.save();
+					ctx.getSource().sendFeedback(Component.literal("§b[Tesla FSD] §fAuto-Boost Cruise: §aON"));
+					return 1;
+				}))
+				.then(ClientCommands.literal("off").executes(ctx -> {
+					PilotConfig cfg = PilotConfig.get();
+					cfg.teslaAutoBoost = false;
+					cfg.save();
+					ctx.getSource().sendFeedback(Component.literal("§b[Tesla FSD] §fAuto-Boost Cruise: §cOFF"));
+					return 1;
+				})))
 			.then(ClientCommands.literal("units")
 				.then(ClientCommands.literal("ms").executes(ctx -> setUnit(ctx.getSource(), PilotConfig.SpeedUnit.BPS)))
 				.then(ClientCommands.literal("kmh").executes(ctx -> setUnit(ctx.getSource(), PilotConfig.SpeedUnit.KMH)))
@@ -69,8 +116,7 @@ public final class PilotCommands {
 					return 1;
 				}))
 				.then(ClientCommands.literal("off").executes(ctx -> {
-					autopilot.autoLevelEnabled = false;
-					autopilot.waypointNavEnabled = false;
+					autopilot.disengageAll(ctx.getSource().getClient());
 					ctx.getSource().sendFeedback(Component.literal("§b[Pilot] §fAll autopilot modes §cDISENGAGED"));
 					return 1;
 				})))
@@ -191,12 +237,13 @@ public final class PilotCommands {
 	}
 
 	private static void sendHelp(FabricClientCommandSource src) {
-		src.sendFeedback(Component.literal("§b=== Elytra Pilot Commands ==="));
+		src.sendFeedback(Component.literal("§b=== Elytra Pilot (Tesla FSD) Commands ==="));
 		src.sendFeedback(Component.literal("§e/pilot ui §7- Open Pilot Console"));
-		src.sendFeedback(Component.literal("§e/pilot hud <full|compact|minimal|off> §7- Switch HUD layout"));
+		src.sendFeedback(Component.literal("§e/pilot fsd [on|off] §7- Toggle Tesla FSD Autopilot + Building Avoidance"));
+		src.sendFeedback(Component.literal("§e/pilot hud <full|tesla|compact|minimal|off> §7- Switch HUD layout"));
+		src.sendFeedback(Component.literal("§e/pilot evade <on|off> §7- Toggle LiDAR Auto-Evade around buildings"));
+		src.sendFeedback(Component.literal("§e/pilot autoboost <on|off> §7- Toggle FSD Auto-Boost rockets"));
 		src.sendFeedback(Component.literal("§e/pilot preview §7- Toggle HUD while on ground"));
-		src.sendFeedback(Component.literal("§e/pilot ap <level|off> §7- Toggle Auto-Level glide"));
-		src.sendFeedback(Component.literal("§e/pilot nav <on|off> §7- Toggle Waypoint heading hold"));
 		src.sendFeedback(Component.literal("§e/pilot wp <add|go|rm|list|home|clear> §7- Manage waypoints"));
 		src.sendFeedback(Component.literal("§e/pilot units <ms|kmh|kt> §7- Switch speed units"));
 		src.sendFeedback(Component.literal("§e/pilot log §7- Show recent flights"));

@@ -29,6 +29,7 @@ public class ElytraPilotClient implements ClientModInitializer {
 	private KeyMapping keyCycleMode;
 	private KeyMapping keyToggleHud;
 	private KeyMapping keyOpenScreen;
+	private KeyMapping keyToggleFsd;
 	private KeyMapping keyToggleAutopilot;
 	private KeyMapping keyToggleWaypointNav;
 	private KeyMapping keyQuickWaypoint;
@@ -46,6 +47,8 @@ public class ElytraPilotClient implements ClientModInitializer {
 			"key.elytrapilot.cycle_mode", InputConstants.Type.KEYSYM, InputConstants.KEY_H, category));
 		keyOpenScreen = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 			"key.elytrapilot.open_screen", InputConstants.Type.KEYSYM, InputConstants.KEY_M, category));
+		keyToggleFsd = KeyMappingHelper.registerKeyMapping(new KeyMapping(
+			"key.elytrapilot.toggle_fsd", InputConstants.Type.KEYSYM, InputConstants.KEY_B, category));
 		keyToggleAutopilot = KeyMappingHelper.registerKeyMapping(new KeyMapping(
 			"key.elytrapilot.toggle_autopilot", InputConstants.Type.KEYSYM, InputConstants.KEY_J, category));
 		keyToggleWaypointNav = KeyMappingHelper.registerKeyMapping(new KeyMapping(
@@ -104,6 +107,12 @@ public class ElytraPilotClient implements ClientModInitializer {
 				mc.gui.setScreen(new PilotConsoleScreen(telemetry, autopilot));
 			}
 
+			while (keyToggleFsd.consumeClick()) {
+				autopilot.toggleTeslaFsd(mc, telemetry);
+				mc.player.sendOverlayMessage(Component.literal("§9[TESLA FSD] §fAutopilot: "
+					+ (autopilot.teslaFsdEnabled ? "§bENGAGED (LiDAR Evade " + (cfg.teslaAutoEvade ? "ON" : "OFF") + ")" : "§cDISENGAGED")));
+			}
+
 			while (keyToggleAutopilot.consumeClick()) {
 				autopilot.toggleAutoLevel(mc);
 				mc.player.sendOverlayMessage(Component.literal("§b[PILOT] §fAuto-Level Glide: " + (autopilot.autoLevelEnabled ? "§aON" : "§cOFF")));
@@ -132,7 +141,7 @@ public class ElytraPilotClient implements ClientModInitializer {
 					"§b[PILOT] §fSaved & targeting §e%s §7(%.0f, %.0f, %.0f)", name, wp.x, wp.y, wp.z)));
 			}
 
-			telemetry.tick(mc, autopilot.autoLevelEnabled, autopilot.waypointNavEnabled);
+			telemetry.tick(mc, autopilot.autoLevelEnabled, autopilot.waypointNavEnabled, autopilot.teslaFsdEnabled, autopilot.evadingObstacle);
 			autopilot.tick(mc, telemetry);
 		});
 	}

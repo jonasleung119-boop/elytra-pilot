@@ -74,6 +74,7 @@ public class PilotHudRenderer {
 		switch (cfg.layoutMode) {
 			case MINIMAL -> renderMinimal(g, font, sw, sh, cx, cy, cfg);
 			case COMPACT -> renderCompact(g, font, sw, sh, cx, cy, cfg, partialTick);
+			case TESLA -> renderTeslaMode(g, font, sw, sh, cx, cy, cfg, partialTick);
 			case FULL -> renderFull(g, font, sw, sh, cx, cy, cfg, partialTick);
 			case OFF -> { }
 		}
@@ -86,7 +87,8 @@ public class PilotHudRenderer {
 		if (cfg.showCompass) {
 			drawCompassTape(g, font, cx, 8, 150, cfg);
 		}
-		drawMiniStrip(g, font, cx, sh - 60, cfg);
+		TeslaFsdRenderer.drawForwardCollisionOverlay(g, font, sw, sh, telemetry, autopilot, cfg, pulseTick);
+		drawMiniStrip(g, font, cx, sh - 49, cfg);
 		drawWarningBanner(g, font, cx, cy + 56, cfg);
 	}
 
@@ -98,8 +100,48 @@ public class PilotHudRenderer {
 		if (cfg.showAltitudeTape) drawAltitudeTape(g, font, cx + 54, cy - 52, 44, 104, cfg);
 		if (cfg.showAirframeBoard) drawAirframeBoard(g, font, 6, sh - 78, 114, 72, cfg);
 		if (cfg.showTerrainRadar) drawTerrainRadarBoard(g, font, sw - 128, sh - 78, 122, 72, cfg);
+		TeslaFsdRenderer.drawForwardCollisionOverlay(g, font, sw, sh, telemetry, autopilot, cfg, pulseTick);
 		drawWarningBanner(g, font, cx, cy + 62, cfg);
 		if (cfg.showCrosshairInfo) drawBottomQuickTelemetry(g, font, cx, sh - 49, cfg);
+	}
+
+	private void renderTeslaMode(GuiGraphicsExtractor g, Font font, int sw, int sh, int cx, int cy, PilotConfig cfg, float partialTick) {
+		float bank = cfg.cameraBankEnabled ? telemetry.getInterpolatedBank(partialTick) : 0f;
+
+		// Left: Full-height Tesla FSD 3D Corridor & LiDAR Building Detection Touchscreen
+		int fsdW = Math.min(156, Math.max(128, sw / 4));
+		int fsdH = Math.min(254, sh - 16);
+		int fsdY = Math.max(6, (sh - fsdH) / 2);
+		TeslaFsdRenderer.drawTeslaLidarBoard(g, font, 6, fsdY, fsdW, fsdH, telemetry, autopilot, cfg, pulseTick, true);
+
+		// Top-Center: Sleek Tesla Navigation & Autopilot Card
+		int navW = Math.min(212, sw - fsdW - 148);
+		if (navW >= 130) {
+			TeslaFsdRenderer.drawTeslaNavCard(g, font, cx + 12, 6, navW, telemetry, autopilot, cfg);
+		}
+
+		// Center: Clean Horizon + FPV + Forward Collision Building Lock Bracket
+		if (cfg.showArtificialHorizon) {
+			drawArtificialHorizon(g, font, cx, cy, 62, cfg, bank, true);
+		}
+		if (cfg.showAltitudeTape) {
+			drawAltitudeTape(g, font, cx + 64, cy - 52, 44, 104, cfg);
+		}
+
+		// Right Column: Compact Flight Computer (top) + Terrain Radar (bottom)
+		if (cfg.showNavBoard) {
+			drawNavBoard(g, font, sw - 134, 6, 128, Math.min(134, sh / 2 + 4), cfg);
+		}
+		if (cfg.showTerrainRadar) {
+			drawTerrainRadarBoard(g, font, sw - 134, sh - 86, 128, 80, cfg);
+		}
+
+		// Forward Collision Warning screen glow, target bracket & EVADE banner
+		TeslaFsdRenderer.drawForwardCollisionOverlay(g, font, sw, sh, telemetry, autopilot, cfg, pulseTick);
+		drawWarningBanner(g, font, cx, cy + 66, cfg);
+		if (cfg.showCrosshairInfo) {
+			drawBottomQuickTelemetry(g, font, cx, sh - 49, cfg);
+		}
 	}
 
 	private void renderFull(GuiGraphicsExtractor g, Font font, int sw, int sh, int cx, int cy, PilotConfig cfg, float partialTick) {
@@ -126,8 +168,19 @@ public class PilotHudRenderer {
 		}
 
 		// 5. Top-Left Board: Flight Mode, Autopilot & Rolling Sparklines
+		int topLeftH = Math.min(122, sh / 2 - 4);
 		if (cfg.showTelemetryGraphs) {
-			drawTelemetryBoard(g, font, 6, 6, 124, Math.min(122, sh / 2 - 4), cfg);
+			drawTelemetryBoard(g, font, 6, 6, 124, topLeftH, cfg);
+		}
+
+		// 5b. Mid-Left Board: Tesla FSD 3D LiDAR Building Detector (fits cleanly between Top-Left and Bottom-Left!)
+		if (cfg.showTeslaLidar) {
+			int lidarTop = cfg.showTelemetryGraphs ? (6 + topLeftH + 4) : 6;
+			int lidarBottom = cfg.showAirframeBoard ? (sh - 86 - 4) : (sh - 6);
+			int lidarH = lidarBottom - lidarTop;
+			if (lidarH >= 90) {
+				TeslaFsdRenderer.drawTeslaLidarBoard(g, font, 6, lidarTop, 124, lidarH, telemetry, autopilot, cfg, pulseTick, false);
+			}
 		}
 
 		// 6. Top-Right Board: Navigation, Flight Computer & Waypoint Tracker
@@ -146,6 +199,9 @@ public class PilotHudRenderer {
 		} else if (cfg.showEnvironmentStrip) {
 			drawEnvironmentOnlyBoard(g, font, sw - 134, sh - 42, 128, 36, cfg);
 		}
+
+		// Tesla Forward Collision Warning (FCW) screen-edge glow, target bracket & EVADE banner
+		TeslaFsdRenderer.drawForwardCollisionOverlay(g, font, sw, sh, telemetry, autopilot, cfg, pulseTick);
 
 		// Warning / Caution Banner & Center Quick Info
 		drawWarningBanner(g, font, cx, cy + 68, cfg);
@@ -447,12 +503,12 @@ public class PilotHudRenderer {
 		drawPanel(g, x, y, w, h, cfg.panelOpacity, accent);
 		drawPanelHeader(g, font, x, y, w, "FLT TELEMETRY", telemetry.mode.label, accent);
 
-		// Autopilot & system toggle pills
+		// Autopilot & Tesla FSD toggle pills
 		int py = y + 15;
 		int pw = (w - 14) / 3;
-		drawPill(g, font, x + 4, py, pw, 10, "LVL[J]", COLOR_GREEN, autopilot.autoLevelEnabled);
-		drawPill(g, font, x + 7 + pw, py, pw, 10, "NAV[K]", COLOR_BLUE, autopilot.waypointNavEnabled);
-		drawPill(g, font, x + 10 + pw * 2, py, pw, 10, "BANK", COLOR_CYAN, cfg.cameraBankEnabled);
+		drawPill(g, font, x + 4, py, pw, 10, "FSD[B]", TeslaFsdRenderer.TESLA_BLUE, autopilot.teslaFsdEnabled);
+		drawPill(g, font, x + 7 + pw, py, pw, 10, "LVL[J]", COLOR_GREEN, autopilot.autoLevelEnabled);
+		drawPill(g, font, x + 10 + pw * 2, py, pw, 10, "NAV[K]", COLOR_BLUE, autopilot.waypointNavEnabled);
 
 		// Quick key hints & energy alt
 		int ry = py + 13;
@@ -754,15 +810,17 @@ public class PilotHudRenderer {
 		if (!telemetry.warningText.isEmpty()) {
 			boolean flash = (pulseTick / 5) % 2 == 0;
 			int bgCol = flash ? 0xDDAA1010 : 0xCC2A0606;
-			int w = 132;
+			String txt = "▲ " + telemetry.warningText + " ▲";
+			int w = Math.max(132, Math.round(font.width(txt) * 0.72f) + 14);
 			g.fill(cx - w / 2, y, cx + w / 2, y + 13, bgCol);
 			g.outline(cx - w / 2, y, w, 13, COLOR_RED);
-			drawScaledCenteredText(g, font, "▲ " + telemetry.warningText + " ▲", cx, y + 3.5f, 0.72f, COLOR_WHITE, true);
+			drawScaledCenteredText(g, font, txt, cx, y + 3.5f, 0.72f, COLOR_WHITE, true);
 		} else if (!telemetry.cautionText.isEmpty()) {
-			int w = 112;
+			String txt = "! " + telemetry.cautionText;
+			int w = Math.max(112, Math.round(font.width(txt) * 0.64f) + 12);
 			g.fill(cx - w / 2, y, cx + w / 2, y + 11, 0xCC241800);
 			g.outline(cx - w / 2, y, w, 11, COLOR_AMBER);
-			drawScaledCenteredText(g, font, "! " + telemetry.cautionText, cx, y + 2.5f, 0.64f, COLOR_AMBER, false);
+			drawScaledCenteredText(g, font, txt, cx, y + 2.5f, 0.64f, COLOR_AMBER, false);
 		}
 	}
 

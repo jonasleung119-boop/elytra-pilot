@@ -1,9 +1,10 @@
 {
   "key.categories.elytrapilot.main": "Elytra Pilot",
-  "key.elytrapilot.cycle_mode": "Cycle HUD Layout",
+  "key.elytrapilot.cycle_mode": "Cycle HUD Layout (Full / Tesla FSD / Compact)",
   "key.elytrapilot.toggle_hud": "Toggle Pilot HUD",
   "key.elytrapilot.open_screen": "Open Pilot Console",
-  "key.elytrapilot.toggle_autopilot": "Toggle Autopilot / Auto-Level",
+  "key.elytrapilot.toggle_fsd": "Toggle Tesla FSD Autopilot",
+  "key.elytrapilot.toggle_autopilot": "Toggle Auto-Level Glide",
   "key.elytrapilot.toggle_waypoint_nav": "Toggle Waypoint Heading Hold",
   "key.elytrapilot.quick_waypoint": "Set Quick Waypoint Here",
   "key.elytrapilot.toggle_preview": "Toggle Ground Preview HUD"

@@ -43,8 +43,8 @@ public class PilotConsoleScreen extends Screen {
 	@Override
 	protected void init() {
 		super.init();
-		panelW = Math.min(430, this.width - 24);
-		panelH = Math.min(256, this.height - 20);
+		panelW = Math.min(436, this.width - 20);
+		panelH = Math.min(266, this.height - 14);
 		panelX = (this.width - panelW) / 2;
 		panelY = (this.height - panelH) / 2;
 
@@ -146,43 +146,53 @@ public class PilotConsoleScreen extends Screen {
 			}
 		).bounds(x2, y2, colW, 18).build());
 
-		// Row 3-6: Individual Data Board Toggles
-		int by = y + 54;
-		addToggle(x0, by, colW, "Compass Tape", cfg.showCompass, () -> cfg.showCompass = !cfg.showCompass);
+		// Row 3-6: Individual Data Board Toggles (12 boards + Tesla LiDAR!)
+		int by = y + 50;
+		addToggle(x0, by, colW, "Tesla LiDAR", cfg.showTeslaLidar, () -> cfg.showTeslaLidar = !cfg.showTeslaLidar);
 		addToggle(x1, by, colW, "Horizon/Ladder", cfg.showArtificialHorizon, () -> cfg.showArtificialHorizon = !cfg.showArtificialHorizon);
-		addToggle(x2, by, colW, "Speed Tape", cfg.showSpeedTape, () -> cfg.showSpeedTape = !cfg.showSpeedTape);
+		addToggle(x2, by, colW, "Compass Tape", cfg.showCompass, () -> cfg.showCompass = !cfg.showCompass);
 
-		by += 21;
-		addToggle(x0, by, colW, "Altitude Tape", cfg.showAltitudeTape, () -> cfg.showAltitudeTape = !cfg.showAltitudeTape);
-		addToggle(x1, by, colW, "Sparkline Board", cfg.showTelemetryGraphs, () -> cfg.showTelemetryGraphs = !cfg.showTelemetryGraphs);
-		addToggle(x2, by, colW, "Nav / FMC Board", cfg.showNavBoard, () -> cfg.showNavBoard = !cfg.showNavBoard);
+		by += 19;
+		addToggle(x0, by, colW, "Speed Tape", cfg.showSpeedTape, () -> cfg.showSpeedTape = !cfg.showSpeedTape);
+		addToggle(x1, by, colW, "Altitude Tape", cfg.showAltitudeTape, () -> cfg.showAltitudeTape = !cfg.showAltitudeTape);
+		addToggle(x2, by, colW, "Sparkline Board", cfg.showTelemetryGraphs, () -> cfg.showTelemetryGraphs = !cfg.showTelemetryGraphs);
 
-		by += 21;
-		addToggle(x0, by, colW, "Airframe / Eng", cfg.showAirframeBoard, () -> cfg.showAirframeBoard = !cfg.showAirframeBoard);
-		addToggle(x1, by, colW, "Terrain Radar", cfg.showTerrainRadar, () -> cfg.showTerrainRadar = !cfg.showTerrainRadar);
-		addToggle(x2, by, colW, "Env Strip", cfg.showEnvironmentStrip, () -> cfg.showEnvironmentStrip = !cfg.showEnvironmentStrip);
+		by += 19;
+		addToggle(x0, by, colW, "Nav / FMC Board", cfg.showNavBoard, () -> cfg.showNavBoard = !cfg.showNavBoard);
+		addToggle(x1, by, colW, "Airframe / Eng", cfg.showAirframeBoard, () -> cfg.showAirframeBoard = !cfg.showAirframeBoard);
+		addToggle(x2, by, colW, "Terrain Radar", cfg.showTerrainRadar, () -> cfg.showTerrainRadar = !cfg.showTerrainRadar);
 
-		by += 21;
+		by += 19;
 		addToggle(x0, by, colW, "FPV Reticle", cfg.showFpvReticle, () -> cfg.showFpvReticle = !cfg.showFpvReticle);
 		addToggle(x1, by, colW, "Flight Director", cfg.showFlightDirector, () -> cfg.showFlightDirector = !cfg.showFlightDirector);
 		addToggle(x2, by, colW, "Quick Bar", cfg.showCrosshairInfo, () -> cfg.showCrosshairInfo = !cfg.showCrosshairInfo);
 
-		// Bottom row: Safety & Live Autopilot
-		int sy = y + 148;
-		addToggle(x0, sy, colW, "GPWS Warnings", cfg.gpwsWarnings, () -> cfg.gpwsWarnings = !cfg.gpwsWarnings);
-		addToggle(x1, sy, colW, "Audio Alerts", cfg.audioAlerts, () -> cfg.audioAlerts = !cfg.audioAlerts);
-		addToggle(x2, sy, colW, "Debrief Toast", cfg.showDebriefToast, () -> cfg.showDebriefToast = !cfg.showDebriefToast);
+		// Safety & Tesla FSD Auto-Avoidance Row
+		int sy = y + 136;
+		addToggle(x0, sy, colW, "Crash Alerts", cfg.lidarCollisionAlerts, () -> cfg.lidarCollisionAlerts = !cfg.lidarCollisionAlerts);
+		addToggle(x1, sy, colW, "FSD Auto-Evade", cfg.teslaAutoEvade, () -> cfg.teslaAutoEvade = !cfg.teslaAutoEvade);
+		addToggle(x2, sy, colW, "FSD Auto-Boost", cfg.teslaAutoBoost, () -> cfg.teslaAutoBoost = !cfg.teslaAutoBoost);
 
-		int ay = sy + 24;
+		int sy2 = sy + 19;
+		addToggle(x0, sy2, colW, "GPWS Warnings", cfg.gpwsWarnings, () -> cfg.gpwsWarnings = !cfg.gpwsWarnings);
+		addToggle(x1, sy2, colW, "Audio Alerts", cfg.audioAlerts, () -> cfg.audioAlerts = !cfg.audioAlerts);
+		addToggle(x2, sy2, colW, "Debrief Toast", cfg.showDebriefToast, () -> cfg.showDebriefToast = !cfg.showDebriefToast);
+
+		int ay = sy2 + 21;
+		addRenderableWidget(Button.builder(
+			Component.literal("⚡ Tesla FSD [B]: " + onOff(autopilot.teslaFsdEnabled)),
+			b -> { autopilot.toggleTeslaFsd(this.minecraft, telemetry); rebuildKeepTab(); }
+		).bounds(x0, ay, colW, 18).build());
+
 		addRenderableWidget(Button.builder(
 			Component.literal("Auto-Level [J]: " + onOff(autopilot.autoLevelEnabled)),
 			b -> { autopilot.toggleAutoLevel(this.minecraft); rebuildKeepTab(); }
-		).bounds(x0, ay, (panelW - 24) / 2, 18).build());
+		).bounds(x1, ay, colW, 18).build());
 
 		addRenderableWidget(Button.builder(
-			Component.literal("Waypoint Nav [K]: " + onOff(autopilot.waypointNavEnabled)),
+			Component.literal("Waypoint [K]: " + onOff(autopilot.waypointNavEnabled)),
 			b -> { autopilot.toggleWaypointNav(this.minecraft); rebuildKeepTab(); }
-		).bounds(x0 + (panelW - 24) / 2 + 4, ay, (panelW - 24) / 2, 18).build());
+		).bounds(x2, ay, colW, 18).build());
 	}
 
 	private void initWaypointsTab(PilotConfig cfg, int y) {
@@ -297,13 +307,14 @@ public class PilotConsoleScreen extends Screen {
 	public void extractRenderState(GuiGraphicsExtractor g, int mouseX, int mouseY, float partialTick) {
 		this.extractTransparentBackground(g);
 		Font font = this.font;
-		drawPanel(g, panelX, panelY, panelW, panelH, 0.90f, COLOR_CYAN);
-		drawPanelHeader(g, font, panelX, panelY, panelW, "ELYTRA PILOT CONSOLE", "v1.0  •  MC 26.2", COLOR_CYAN);
+		drawPanel(g, panelX, panelY, panelW, panelH, 0.90f, autopilot.teslaFsdEnabled ? TeslaFsdRenderer.TESLA_BLUE : COLOR_CYAN);
+		drawPanelHeader(g, font, panelX, panelY, panelW, "ELYTRA PILOT CONSOLE", "v1.1 TESLA FSD  •  MC 26.2",
+			autopilot.teslaFsdEnabled ? TeslaFsdRenderer.TESLA_BLUE : COLOR_CYAN);
 
 		PilotConfig cfg = PilotConfig.get();
 		if (tab == Tab.BOARDS) {
-			drawScaledText(g, font, "DATA BOARDS & AVIONICS LAYERS", panelX + 12, panelY + 91, 0.65f, COLOR_LABEL, false);
-			drawScaledText(g, font, "SAFETY, ALERTS & AUTOPILOT", panelX + 12, panelY + 185, 0.65f, COLOR_LABEL, false);
+			drawScaledText(g, font, "DATA BOARDS & TESLA LIDAR", panelX + 12, panelY + 88, 0.64f, COLOR_LABEL, false);
+			drawScaledText(g, font, "TESLA FSD SAFETY, AVOIDANCE & AUTOPILOT", panelX + 12, panelY + 174, 0.64f, TeslaFsdRenderer.TESLA_BLUE, false);
 		} else if (tab == Tab.WAYPOINTS) {
 			int ly = panelY + 78;
 			if (cfg.waypoints.isEmpty()) {

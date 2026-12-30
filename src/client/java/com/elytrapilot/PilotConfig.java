@@ -17,6 +17,7 @@ import java.util.List;
 public class PilotConfig {
 	public enum LayoutMode {
 		FULL("FULL"),
+		TESLA("TESLA FSD"),
 		COMPACT("COMPACT"),
 		MINIMAL("MINIMAL"),
 		OFF("OFF");
@@ -75,6 +76,13 @@ public class PilotConfig {
 	public float autoLevelTargetPitch = -2.5f; // optimal cruise glide slightly nose-down
 	public float autopilotTurnRate = 3.2f;
 	public float autopilotPitchRate = 2.6f;
+
+	// Tesla FSD & LiDAR Safety Suite
+	public boolean showTeslaLidar = true;
+	public boolean lidarCollisionAlerts = true;
+	public boolean teslaAutoEvade = true;
+	public boolean teslaAutoBoost = true;
+	public float teslaCruiseSpeedBps = 28.0f;
 
 	// Individual Data Boards
 	public boolean showCompass = true;

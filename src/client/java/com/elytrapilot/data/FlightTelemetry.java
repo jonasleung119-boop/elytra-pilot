@@ -54,6 +54,9 @@ public class FlightTelemetry {
 		FLARE("FLARE", 0xFFE6FF5E),
 		STALL("STALL!", 0xFFFF4040),
 		TERRAIN("PULL UP!", 0xFFFF2A2A),
+		COLLISION("CRASH!", 0xFFFF2233),
+		EVADE("FSD EVADE", 0xFFFF6E20),
+		TESLA_FSD("TESLA FSD", 0xFF3E9BFF),
 		AUTO_LVL("AUTO-LVL", 0xFF66FFAA),
 		WP_NAV("WP-NAV", 0xFF69D2FF),
 		AP_DUAL("AP-DUAL", 0xFFAA88FF);
@@ -66,6 +69,11 @@ public class FlightTelemetry {
 			this.color = color;
 		}
 	}
+
+	// Real-time 3D LiDAR building & obstacle scanner
+	public final LidarScanner lidar = new LidarScanner();
+	public boolean collisionWarning = false;
+	private int audioFcwCooldown = 0;
 
 	// Core kinematics (per-second units: 1 tick = 0.05s)
 	public boolean flying = false;
@@ -189,7 +197,7 @@ public class FlightTelemetry {
 	private int audioStallCooldown = 0;
 	private int audioCautionCooldown = 0;
 
-	public void tick(Minecraft mc, boolean autoLevelOn, boolean waypointNavOn) {
+	public void tick(Minecraft mc, boolean autoLevelOn, boolean waypointNavOn, boolean fsdOn, boolean evading) {
 		LocalPlayer player = mc.player;
 		ClientLevel level = mc.level;
 		if (player == null || level == null) {
@@ -204,6 +212,7 @@ public class FlightTelemetry {
 		if (audioTerrainCooldown > 0) audioTerrainCooldown--;
 		if (audioStallCooldown > 0) audioStallCooldown--;
 		if (audioCautionCooldown > 0) audioCautionCooldown--;
+		if (audioFcwCooldown > 0) audioFcwCooldown--;
 
 		boolean wasFlying = flying;
 		flying = player.isFallFlying();
@@ -342,14 +351,19 @@ public class FlightTelemetry {
 			updateTerrainRadar(level);
 		}
 
+		// Real-time 3D Tesla LiDAR building/obstacle scan
+		if (flying || cfg.groundPreview) {
+			lidar.scan(level, player, this);
+		}
+
 		// Waypoint nav
 		updateWaypointNav(mc, cfg);
 
-		// Warnings & GPWS
+		// Warnings & GPWS + Tesla FCW
 		updateWarnings(mc, cfg);
 
 		// Flight mode label
-		updateFlightMode(autoLevelOn, waypointNavOn);
+		updateFlightMode(autoLevelOn, waypointNavOn, fsdOn, evading);
 
 		// Rolling sparklines (sample every 3 ticks = ~9 seconds window)
 		historyTimer++;
@@ -683,22 +697,31 @@ public class FlightTelemetry {
 		sinkRateWarning = false;
 		lowDurabilityWarning = false;
 		bingoFuelWarning = false;
+		collisionWarning = false;
 		warningLevel = WarningLevel.NONE;
 		warningText = "";
 		cautionText = "";
 
-		if (!flying || !cfg.gpwsWarnings) return;
+		if (!flying) return;
 
-		// Terrain ahead / ground closure warning
-		if ((radarImpactSec > 0 && radarImpactSec < 2.2 && aglBlocks < 55) || (aglBlocks < 14 && verticalSpeedBps < -8.0)) {
-			terrainWarning = true;
-		} else if (aglBlocks < 24 && verticalSpeedBps < -11.5) {
-			sinkRateWarning = true;
+		// Tesla LiDAR Forward Collision Warning (Buildings, walls, towers, cliffs)
+		if (cfg.lidarCollisionAlerts && lidar.risk == LidarScanner.CollisionRisk.CRITICAL) {
+			collisionWarning = true;
 		}
 
-		// Stall warning (climbing too steeply at low airspeed)
-		if (speedBps < 9.5 && pitchDeg > 12.0f && !boostActive && aglBlocks > 6) {
-			stallWarning = true;
+		if (!cfg.gpwsWarnings && !cfg.lidarCollisionAlerts) return;
+
+		// Terrain ahead / ground closure warning
+		if (cfg.gpwsWarnings) {
+			if ((radarImpactSec > 0 && radarImpactSec < 2.2 && aglBlocks < 55) || (aglBlocks < 14 && verticalSpeedBps < -8.0)) {
+				terrainWarning = true;
+			} else if (aglBlocks < 24 && verticalSpeedBps < -11.5) {
+				sinkRateWarning = true;
+			}
+			// Stall warning (climbing too steeply at low airspeed)
+			if (speedBps < 9.5 && pitchDeg > 12.0f && !boostActive && aglBlocks > 6) {
+				stallWarning = true;
+			}
 		}
 
 		// Durability / fuel cautions
@@ -709,7 +732,15 @@ public class FlightTelemetry {
 			bingoFuelWarning = true;
 		}
 
-		if (terrainWarning) {
+		if (collisionWarning) {
+			warningLevel = WarningLevel.WARNING;
+			String kind = lidar.threatKind.shortName;
+			warningText = String.format(Locale.ROOT, "CRASH! %s %.0fm (%.1fs)", kind, lidar.frontCenterDist, lidar.ttcSec);
+			if (audioFcwCooldown <= 0) {
+				audioFcwCooldown = 8; // rapid Tesla FCW chime
+				PilotSounds.playCollisionFcw(mc);
+			}
+		} else if (terrainWarning) {
 			warningLevel = WarningLevel.WARNING;
 			warningText = "PULL UP! TERRAIN";
 			if (audioTerrainCooldown <= 0) {
@@ -732,7 +763,14 @@ public class FlightTelemetry {
 			}
 		}
 
-		if (lowDurabilityWarning) {
+		if (cfg.lidarCollisionAlerts && !collisionWarning && lidar.risk == LidarScanner.CollisionRisk.CAUTION) {
+			if (warningLevel == WarningLevel.NONE) warningLevel = WarningLevel.CAUTION;
+			cautionText = String.format(Locale.ROOT, "%s AHEAD %.0fm", lidar.threatKind.shortName, lidar.frontCenterDist);
+			if (audioCautionCooldown <= 0) {
+				audioCautionCooldown = 36;
+				PilotSounds.playCaution(mc);
+			}
+		} else if (lowDurabilityWarning) {
 			if (warningLevel == WarningLevel.NONE) warningLevel = WarningLevel.CAUTION;
 			cautionText = "ELYTRA LOW (" + elytraRemaining + ")";
 			if (audioCautionCooldown <= 0) {
@@ -748,13 +786,19 @@ public class FlightTelemetry {
 		}
 	}
 
-	private void updateFlightMode(boolean autoLevelOn, boolean waypointNavOn) {
+	private void updateFlightMode(boolean autoLevelOn, boolean waypointNavOn, boolean fsdOn, boolean evading) {
 		if (!flying) {
 			mode = FlightMode.STANDBY;
+		} else if (fsdOn && evading) {
+			mode = FlightMode.EVADE;
+		} else if (collisionWarning) {
+			mode = FlightMode.COLLISION;
 		} else if (terrainWarning) {
 			mode = FlightMode.TERRAIN;
 		} else if (stallWarning) {
 			mode = FlightMode.STALL;
+		} else if (fsdOn) {
+			mode = FlightMode.TESLA_FSD;
 		} else if (autoLevelOn && waypointNavOn && activeWaypoint != null) {
 			mode = FlightMode.AP_DUAL;
 		} else if (waypointNavOn && activeWaypoint != null) {

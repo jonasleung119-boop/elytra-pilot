@@ -50,4 +50,23 @@ public final class PilotSounds {
 	public static void playClick(Minecraft mc) {
 		mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.UI_BUTTON_CLICK.value(), 1.0f, 0.30f));
 	}
+
+	/** Iconic Tesla Autopilot engage chime (clean rising chime). */
+	public static void playTeslaEngage(Minecraft mc) {
+		if (!PilotConfig.get().audioAlerts) return;
+		mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME.value(), 1.18f, 0.48f));
+		mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BELL.value(), 1.50f, 0.38f));
+	}
+
+	/** Tesla Autopilot disengage chime (gentle falling tone). */
+	public static void playTeslaDisengage(Minecraft mc) {
+		if (!PilotConfig.get().audioAlerts) return;
+		mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_CHIME.value(), 0.85f, 0.45f));
+	}
+
+	/** Urgent Tesla Forward Collision Warning (FCW) rapid high beep. */
+	public static void playCollisionFcw(Minecraft mc) {
+		if (!PilotConfig.get().audioAlerts) return;
+		mc.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.NOTE_BLOCK_BIT.value(), 1.98f, 0.62f));
+	}
 }

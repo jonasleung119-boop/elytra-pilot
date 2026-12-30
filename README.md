@@ -1,54 +1,42 @@
-# Elytra Pilot (Minecraft Fabric 26.2)
+# Elytra Pilot v1.1.0 — Tesla LiDAR & FSD Autopilot (Minecraft Fabric 26.2)
 
-Turn your Elytra into a full **glass-cockpit avionics suite** with 8+ live data boards, terrain profile radar, GPWS alerts, smooth cockpit banking, waypoint navigation, flight logging, and pilot assists — **100% client-side** (works in singleplayer and multiplayer servers!).
+Turn your Elytra into a full **glass-cockpit + Tesla FSD avionics suite** with real-time **3D LiDAR building/obstacle crash detection**, **Tesla-style Autopilot with active building avoidance**, 9 toggleable data boards, terrain radar, GPWS alerts, smooth cockpit banking, waypoint navigation, and flight logging — **100% client-side** (works in singleplayer and multiplayer servers!).
 
-## Features & Data Boards
+## What's New in v1.1.0 (Tesla LiDAR & FSD Update)
+- **3D Tesla LiDAR Building & Obstacle Scanner:** Casts a forward 3D collision cone (76m) + 360° perimeter ring (46m) every tick, classifying **Buildings (`BLDG`), Walls (`WALL`), Trees (`TREE`), Ceilings (`ROOF`), Terrain, and nearby Entities**.
+- **Forward Collision Warning (FCW):** Glowing **red 3D target-lock bracket** directly on approaching buildings, pulsing red screen-edge glow, **`CRASH! BLDG Xm (Xs)`** warning banner, and rapid Tesla FCW chime when about to crash.
+- **Tesla FSD Autopilot (`[B]`):**
+  - Iconic Tesla two-tone engage/disengage chimes and glowing **Tesla Autopilot Blue** steering wheel & curved flight rails.
+  - **Active Building / Wall Auto-Evade (AEB):** Automatically solves the widest open escape corridor (left, right, or climb over) and smoothly banks around skyscrapers, walls, trees, and cliffs, then smoothly rejoins your heading/waypoint course.
+  - **Smart Auto-Boost Cruise (optional):** Automatically fires hotbar/offhand Firework Rockets when speed drops too low or when climbing over a building.
+- **New `TESLA FSD` HUD Layout Mode (`[H]`):** Dedicated Tesla-style touchscreen corridor panel on the left, clean Tesla Navigation card on top, and minimal center instruments — plus a mid-left **Tesla LiDAR** panel integrated into **`FULL`** mode!
 
-1. **Heading / Compass Tape** — Scrolling degree tape with cardinal labels, boxed heading readout, and active waypoint bearing bug.
-2. **Primary Flight Display (Artificial Horizon & Pitch Ladder)** — Bank-tilted horizon line, solid climb / dashed dive pitch rungs, optimal glide cue, **Flight Path Vector (FPV)** reticle showing your real velocity direction, and **Flight Director** crosshair toward your waypoint.
-3. **Airspeed Tape** — Scrolling vertical speed tape (`m/s`, `km/h`, or `kt`) with color-coded stall, cruise, and overspeed bands plus `MACH`, Ground Speed (`GS`), and Angle of Attack (`AOA`).
-4. **Altitude Tape & VSI** — Scrolling `MSL` altitude tape with surface elevation marker, `AGL` ground clearance warning, vertical speed indicator (`VSI`), and live glide ratio (`L:D`).
-5. **Flight Telemetry & Sparklines Board** — Active flight mode (`GLIDE`, `CRUISE`, `BOOST`, `CLIMB`, `DIVE`, `FLARE`, `STALL!`, `PULL UP!`, `AUTO-LVL`, `WP-NAV`), autopilot pills, energy altitude, turn rate, and **3 live rolling sparkline graphs** (Speed, Altitude, VSI).
-6. **Navigation / Flight Computer (FMC) Board** — Current coordinates, Nether/Overworld equivalent coords, biome, dimension, trip stats (`DIST`, `TIME`, `AVG / MAX`, `MAX ALT`, `RKT / EFF`), and active **Waypoint Tracker** with relative arrow, distance, bearing, altitude delta, `ETA`, and glide-slope check (`GLIDE OK` vs `BOOST REQ`).
-7. **Airframe & Propulsion Board** — Live Elytra icon & durability bar, firework rocket count + hotbar count + flight duration tier, **live active rocket boost burn bar**, and **G-Force / Peak G meter**.
-8. **Forward Terrain Profile Radar & Environment Board** — Real-time side-view vertical cross-section scanning 216 blocks ahead (solid terrain, water, lava, unloaded chunks), projected flight path line, impact point warning marker, weather (`WX`), world clock/day phase, light levels, chunk coords, and altitude band.
-
-Plus:
-- **Dynamic Camera Roll/Bank**: Smoothly leans the camera into turns via Blaze3D/Camera quaternion rotation (OpenGL & Vulkan compatible!).
-- **GPWS Warnings & Audio Alerts**: `PULL UP! TERRAIN`, `STALL — NOSE DOWN`, `SINK RATE — FLARE`, `ELYTRA LOW`, `NO ROCKETS`, `LAVA BELOW`.
-- **Post-Flight Debrief Toast & Flight Log**: Records touchdown vertical speed and rates your landing (`BUTTER!`, `SMOOTH`, `FIRM`, `HARD LDG`).
-- **4 Layout Modes**: `FULL`, `COMPACT`, `MINIMAL`, `OFF`.
-
-## Default Keybinds
-
-All keybinds are rebindable in **Controls → Elytra Pilot**:
+## Controls (Options → Controls → Elytra Pilot)
 
 | Key | Action |
 |-----|--------|
-| `H` | Cycle HUD Layout (`FULL` → `COMPACT` → `MINIMAL` → `OFF`) |
-| `M` | Open **Pilot Console** (toggle boards, waypoints, flight log) |
-| `J` | Toggle **Auto-Level / Best-Glide** autopilot |
-| `K` | Toggle **Waypoint Heading Hold** autopilot |
+| `B` | Toggle **Tesla FSD Autopilot** (Heading/Waypoint + LiDAR Building Auto-Evade + Auto-Boost) |
+| `H` | Cycle HUD Layout (`FULL` → `TESLA FSD` → `COMPACT` → `MINIMAL` → `OFF`) |
+| `M` | Open **Pilot Console** (toggle boards, LiDAR, Auto-Evade, Auto-Boost, waypoints, flight log) |
+| `J` | Toggle **Auto-Level / Best-Glide** |
+| `K` | Toggle **Waypoint Heading Hold** |
 | `N` | Quick-save & target a waypoint at your current position |
-| `V` | Toggle **Ground Preview HUD** (view boards while standing on ground) |
+| `V` | Toggle **Ground Preview HUD** |
 | `U` | Toggle Pilot HUD on/off |
 
 ## Commands
-
+- `/pilot fsd [on|off]` — Toggle Tesla FSD Autopilot
+- `/pilot hud <full|tesla|compact|minimal|off>` — Switch HUD layout
+- `/pilot evade <on|off>` — Toggle LiDAR building auto-avoidance
+- `/pilot autoboost <on|off>` — Toggle automatic firework cruise boost
 - `/pilot ui` — Open Pilot Console
-- `/pilot hud [full|compact|minimal|off]` — Set or cycle HUD layout
-- `/pilot preview` — Toggle HUD preview while on the ground
-- `/pilot ap <level|off>` — Toggle Auto-Level glide
-- `/pilot nav <on|off>` — Toggle Waypoint heading hold
-- `/pilot wp add <name>` / `/pilot wp home` / `/pilot wp go <name>` / `/pilot wp rm <name>` / `/pilot wp list` / `/pilot wp clear`
+- `/pilot preview` — Toggle Ground Preview HUD
+- `/pilot wp <add|home|go|rm|list|clear>` — Manage waypoints
 - `/pilot units <ms|kmh|kt>` — Switch speed units
-- `/pilot log` — Print recent flight summaries
+- `/pilot log` — Print recent flight logs
 
-## Installation
-
-- **Minecraft:** 26.2
-- **Fabric Loader:** `>= 0.20.1`
+## Requirements
+- **Minecraft:** `26.2`
+- **Fabric Loader:** `>= 0.16.0`
 - **Fabric API:** `0.161.2+26.2` (or latest for 26.2)
-- **Java:** 25+
-
-Copy `build/libs/elytrapilot-1.0.0.jar` into your Minecraft `mods/` folder.
+- **Java:** `25+`
