@@ -308,7 +308,7 @@ public class PilotConsoleScreen extends Screen {
 		this.extractTransparentBackground(g);
 		Font font = this.font;
 		drawPanel(g, panelX, panelY, panelW, panelH, 0.90f, autopilot.teslaFsdEnabled ? TeslaFsdRenderer.TESLA_BLUE : COLOR_CYAN);
-		drawPanelHeader(g, font, panelX, panelY, panelW, "ELYTRA PILOT CONSOLE", "v1.1 TESLA FSD  •  MC 26.2",
+		drawPanelHeader(g, font, panelX, panelY, panelW, "ELYTRA PILOT CONSOLE", "v1.1.1 TESLA FSD  •  MC 26.2",
 			autopilot.teslaFsdEnabled ? TeslaFsdRenderer.TESLA_BLUE : COLOR_CYAN);
 
 		PilotConfig cfg = PilotConfig.get();
